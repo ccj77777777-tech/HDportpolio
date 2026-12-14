@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>공학용 계산기 | 최칠중 포트폴리오</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --ink:#0f1b2d; --ink-2:#2b3a52; --muted:#667489; --line:#e3e8ef; --bg:#f5f7fa; --card:#fff;
+    --steel:#1e3a5f; --steel-2:#2d5a8c; --accent:#e8622c; --accent-soft:#fdeee6;
+    --shadow:0 1px 2px rgba(15,27,45,.04),0 8px 24px rgba(15,27,45,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;word-break:keep-all;
+    min-height:100vh;display:flex;flex-direction:column;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px;width:100%}
+
+  /* 상단 바 */
+  nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{font-weight:800;font-size:18px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+  .logo i{width:10px;height:10px;border-radius:3px;background:var(--accent);display:inline-block}
+  .home-btn{
+    display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;
+    background:var(--steel);color:#fff;font-weight:700;font-size:14px;
+    transition:transform .08s,background .15s;-webkit-tap-highlight-color:transparent;
+  }
+  .home-btn:hover{background:var(--steel-2)}
+  .home-btn:active{transform:scale(.95)}
+
+  /* 머리말 */
+  header{padding:44px 0 28px}
+  .eyebrow{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.12em}
+  h1{font-size:clamp(26px,4vw,36px);font-weight:800;letter-spacing:-.03em;margin:6px 0 8px}
+  .desc{color:var(--muted);font-size:15px}
+
+  /* 레이아웃 */
+  .layout{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:24px;align-items:start;padding-bottom:64px}
+
+  /* 계산기 */
+  .calc{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:18px;border:1px solid var(--line)}
+  .display{
+    background:linear-gradient(135deg,#0f1b2d,#1e3a5f);color:#fff;border-radius:18px;
+    padding:16px 20px 18px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;
+    position:relative;overflow:hidden;
+  }
+  .display.shake{animation:shake .3s}
+  @keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+  .status{display:flex;gap:6px;font-size:11px;font-weight:700;letter-spacing:.06em}
+  .status span{padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.55)}
+  .status span.on{background:var(--accent);color:#fff}
+  .expr{
+    font-size:20px;color:rgba(255,255,255,.75);text-align:right;margin-top:14px;
+    word-break:break-all;min-height:30px;font-variant-numeric:tabular-nums;
+  }
+  .expr .ghost{color:rgba(255,255,255,.28)}
+  .expr .cursor{display:inline-block;width:2px;height:1.05em;background:var(--accent);vertical-align:-3px;margin-left:2px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .result{
+    font-size:clamp(30px,7vw,42px);font-weight:800;text-align:right;letter-spacing:-.02em;
+    word-break:break-all;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums;
+  }
+  .result.preview{color:rgba(255,255,255,.45);font-size:clamp(22px,5vw,28px);font-weight:700}
+  .result.err{color:#ffb48f;font-size:22px}
+
+  .keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px}
+  .k{
+    height:56px;border:0;border-radius:14px;cursor:pointer;font-size:19px;font-weight:600;
+    background:#f1f4f8;color:var(--ink);
+    transition:transform .06s ease,background .12s,box-shadow .12s;
+    -webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation;
+  }
+  .k:hover{background:#e6ebf2}
+  .k:active,.k.press{transform:scale(.92);background:#d9e0ea}
+  .k.fn{background:#e9eef5;color:var(--steel-2);font-size:15.5px;font-weight:700}
+  .k.fn:hover{background:#dde5ef}
+  .k.num{background:#fff;border:1px solid var(--line);font-size:21px}
+  .k.num:hover{background:#f7f9fc}
+  .k.op{background:var(--steel);color:#fff;font-size:22px}
+  .k.op:hover{background:var(--steel-2)}
+  .k.op:active,.k.op.press{background:#16304f}
+  .k.danger{background:var(--accent-soft);color:var(--accent);font-weight:800}
+  .k.eq{background:var(--accent);color:#fff;font-size:24px;box-shadow:0 6px 16px rgba(232,98,44,.35)}
+  .k.eq:hover{background:#d4541f}
+  .k.toggle.on{background:var(--accent);color:#fff}
+  .k sup{font-size:.6em}
+
+  /* 사이드: 기록 + 도움말 */
+  .side{display:grid;gap:20px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .panel h3{font-size:17px;letter-spacing:-.02em}
+  .link-btn{border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:8px}
+  .link-btn:hover{background:var(--bg);color:var(--ink)}
+  .history{list-style:none;max-height:320px;overflow:auto;display:grid;gap:6px}
+  .history li{
+    padding:10px 12px;border-radius:12px;cursor:pointer;text-align:right;
+    transition:background .12s,transform .06s;
+  }
+  .history li:hover{background:var(--bg)}
+  .history li:active{transform:scale(.98)}
+  .history .h-expr{font-size:13px;color:var(--muted);word-break:break-all}
+  .history .h-res{font-size:18px;font-weight:700;color:var(--steel)}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:24px 0}
+  .tips{display:grid;gap:8px;font-size:14px;color:var(--ink-2)}
+  .tips div{display:flex;gap:10px;align-items:baseline}
+  kbd{
+    font-family:inherit;font-size:12px;font-weight:700;min-width:26px;text-align:center;
+    padding:2px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;
+  }
+
+  footer{margin-top:auto;background:var(--ink);color:rgba(255,255,255,.7);padding:28px 0;font-size:14px}
+  footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer b{color:#fff}
+
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr;justify-items:center}
+    .calc,.side{width:100%;max-width:520px}
+  }
+  @media (max-width:480px){
+    .wrap{padding:0 14px}
+    header{padding:28px 0 20px}
+    .calc{padding:12px;border-radius:20px}
+    .keys{gap:6px}
+    .k{height:52px;font-size:18px;border-radius:12px}
+    .k.fn{font-size:14px}
+    .home-btn .full{display:none}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a href="https://ccj77777777-tech.github.io/HDportpolio/" class="logo"><i></i>최칠중</a>
+    <a href="https://ccj77777777-tech.github.io/HDportpolio/" class="home-btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+      <span>메인<span class="full">으로</span></span>
+    </a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header>
+    <div class="eyebrow">PROJECT 01 · 바이브코딩 결과물</div>
+    <h1>공학용 계산기</h1>
+    <p class="desc">삼각함수, 로그, 거듭제곱, 팩토리얼까지 계산할 수 있습니다. 키보드로도 입력할 수 있습니다.</p>
+  </header>
+
+  <div class="layout">
+    <!-- 계산기 -->
+    <section class="calc" aria-label="계산기">
+      <div class="display" id="display">
+        <div class="status">
+          <span id="st-mode" class="on">DEG</span>
+          <span id="st-2nd">2nd</span>
+        </div>
+        <div class="expr" id="expr"></div>
+        <div class="result preview" id="result">0</div>
+      </div>
+      <div class="keys" id="keys"></div>
+    </section>
+
+    <!-- 기록 / 사용법 -->
+    <aside class="side">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>계산 기록</h3>
+          <button class="link-btn" id="clear-hist">기록 지우기</button>
+        </div>
+        <ul class="history" id="history"><li class="empty">아직 계산 기록이 없습니다.</li></ul>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>사용법</h3></div>
+        <div class="tips">
+          <div><kbd>2nd</kbd> 역함수(sin⁻¹ 등)·eˣ·10ˣ·∛·1/x·Ans 전환</div>
+          <div><kbd>DEG</kbd> 각도 단위 전환 (도 ↔ 라디안)</div>
+          <div><kbd>Enter</kbd> 계산 &nbsp; <kbd>Esc</kbd> 전체 지우기 &nbsp; <kbd>⌫</kbd> 한 칸 지우기</div>
+          <div><kbd>^</kbd> 거듭제곱 &nbsp; <kbd>!</kbd> 팩토리얼 &nbsp; <kbd>%</kbd> 백분율</div>
+          <div>기록을 누르면 그 결과값을 다시 불러옵니다.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><b>최칠중</b> · 현대제철 (당)인사지원팀</div>
+    <div>PROJECT 01 · Made with AI &amp; Vibe Coding</div>
+  </div>
+</footer>
+
+<!--ENGINE-START-->
+<script>
+/* ===== 계산 엔진: eval을 쓰지 않는 안전한 수식 해석기 ===== */
+const FUNCS = {
+  'sin(':'sin','cos(':'cos','tan(':'tan',
+  'sin⁻¹(':'asin','cos⁻¹(':'acos','tan⁻¹(':'atan',
+  'ln(':'ln','log(':'log','√(':'sqrt','∛(':'cbrt',
+  'e^(':'exp','10^(':'pow10','abs(':'abs'
+};
+const BINOPS = new Set(['+','−','×','÷','^']);
+const POSTFIX = new Set(['!','%','²','³','⁻¹']);
+
+function lex(tokens){
+  const out=[]; let i=0;
+  while(i<tokens.length){
+    const t=tokens[i];
+    if(/^[0-9.]$/.test(t)){
+      let s='';
+      while(i<tokens.length && /^[0-9.]$/.test(tokens[i])) s+=tokens[i++];
+      if(!/^(\d+\.?\d*|\.\d+)$/.test(s)) throw new Error('숫자 형식 오류');
+      out.push({t:'num',v:parseFloat(s)}); continue;
+    }
+    if(t==='π'||t==='e'||t==='Ans') out.push({t:'const',v:t});
+    else if(BINOPS.has(t)) out.push({t:'op',v:t});
+    else if(POSTFIX.has(t)) out.push({t:'post',v:t});
+    else if(t==='(') out.push({t:'lp'});
+    else if(t===')') out.push({t:'rp'});
+    else if(FUNCS[t]){ out.push({t:'func',v:FUNCS[t]}); out.push({t:'lp'}); }
+    else throw new Error('알 수 없는 기호');
+    i++;
+  }
+  // 닫히지 않은 괄호 자동 닫기
+  let depth=0; for(const x of out){ if(x.t==='lp')depth++; else if(x.t==='rp')depth--; }
+  while(depth-- > 0) out.push({t:'rp'});
+  return out;
+}
+
+function factorial(n){
+  if(n<0) throw new Error('음수의 팩토리얼');
+  if(Number.isInteger(n)){
+    if(n>170) return Infinity;
+    let r=1; for(let k=2;k<=n;k++) r*=k; return r;
+  }
+  return gamma(n+1);
+}
+function gamma(z){ // Lanczos 근사
+  if(z<0.5) return Math.PI/(Math.sin(Math.PI*z)*gamma(1-z));
+  const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,
+    -176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  z-=1; let x=c[0]; for(let i=1;i<g+2;i++) x+=c[i]/(z+i);
+  const t=z+g+0.5; return Math.sqrt(2*Math.PI)*Math.pow(t,z+0.5)*Math.exp(-t)*x;
+}
+const clean = v => Math.abs(v)<1e-12 ? 0 : v;
+
+function evaluate(tokens, opts){
+  const {deg=true, ans=0} = opts||{};
+  const toks=lex(tokens); let p=0;
+  const peek=()=>toks[p];
+  const isOp=v=>peek()&&peek().t==='op'&&peek().v===v;
+  const startsPrimary=()=>peek()&&['num','const','func','lp'].includes(peek().t);
+  const rad = x => deg ? x*Math.PI/180 : x;
+  const unrad = x => deg ? x*180/Math.PI : x;
+
+  function expr(){
+    let v=term();
+    while(isOp('+')||isOp('−')){ const o=toks[p++].v; const r=term(); v = o==='+'? v+r : v-r; }
+    return v;
+  }
+  function term(){
+    let v=unary();
+    for(;;){
+      if(isOp('×')){p++; v*=unary();}
+      else if(isOp('÷')){p++; const d=unary(); if(d===0) throw new Error('0으로 나눌 수 없습니다'); v/=d;}
+      else if(startsPrimary()){ v*=unary(); }   // 2π, 3(4) 같은 생략된 곱셈
+      else break;
+    }
+    return v;
+  }
+  function unary(){
+    if(isOp('−')){p++; return -unary();}
+    if(isOp('+')){p++; return unary();}
+    return power();
+  }
+  function power(){
+    const b=postfix();
+    if(isOp('^')){p++; const e=unary(); return Math.pow(b,e);}
+    return b;
+  }
+  function postfix(){
+    let v=primary();
+    while(peek()&&peek().t==='post'){
+      const o=toks[p++].v;
+      if(o==='!') v=factorial(v);
+      else if(o==='%') v=v/100;
+      else if(o==='²') v=v*v;
+      else if(o==='³') v=v*v*v;
+      else if(o==='⁻¹'){ if(v===0) throw new Error('0으로 나눌 수 없습니다'); v=1/v; }
+    }
+    return v;
+  }
+  function primary(){
+    const t=peek();
+    if(!t) throw new Error('수식이 완성되지 않았습니다');
+    if(t.t==='num'){p++; return t.v;}
+    if(t.t==='const'){p++; return t.v==='π'?Math.PI : t.v==='e'?Math.E : ans;}
+    if(t.t==='lp'){p++; const v=expr(); expect('rp'); return v;}
+    if(t.t==='func'){
+      p++; expect('lp'); const x=expr(); expect('rp');
+      switch(t.v){
+        case 'sin': return clean(Math.sin(rad(x)));
+        case 'cos': return clean(Math.cos(rad(x)));
+        case 'tan': { const c=Math.cos(rad(x)); if(Math.abs(c)<1e-12) throw new Error('정의되지 않는 값'); return clean(Math.tan(rad(x))); }
+        case 'asin': if(x<-1||x>1) throw new Error('정의역 오류 (−1~1)'); return unrad(Math.asin(x));
+        case 'acos': if(x<-1||x>1) throw new Error('정의역 오류 (−1~1)'); return unrad(Math.acos(x));
+        case 'atan': return unrad(Math.atan(x));
+        case 'ln':  if(x<=0) throw new Error('0 이하의 로그'); return Math.log(x);
+        case 'log': if(x<=0) throw new Error('0 이하의 로그'); return Math.log10(x);
+        case 'sqrt': if(x<0) throw new Error('음수의 제곱근'); return Math.sqrt(x);
+        case 'cbrt': return Math.cbrt(x);
+        case 'exp': return Math.exp(x);
+        case 'pow10': return Math.pow(10,x);
+        case 'abs': return Math.abs(x);
+      }
+    }
+    throw new Error('수식 형식 오류');
+  }
+  function expect(kind){ if(!peek()||peek().t!==kind) throw new Error('괄호를 확인하세요'); p++; }
+
+  if(!toks.length) throw new Error('empty');
+  const v=expr();
+  if(p<toks.length) throw new Error('수식 형식 오류');
+  if(!isFinite(v)||isNaN(v)) throw new Error('계산 범위를 벗어났습니다');
+  return v;
+}
+
+function formatNum(v){
+  if(v===0) return '0';
+  const a=Math.abs(v);
+  if(a>=1e15||a<1e-9) return v.toExponential(9).replace(/\.?0+e/,'e').replace('e+','×10^').replace('e-','×10^-');
+  const r=parseFloat(v.toPrecision(13));
+  const [i,d]=String(r).split('.');
+  return Number(i).toLocaleString('en-US')+(d?'.'+d:'');
+}
+if(typeof module!=='undefined') module.exports={evaluate,formatNum};
+</script>
+<!--ENGINE-END-->
+
+<script>
+/* ===== 화면 / 버튼 ===== */
+const KEYS = [
+  // [라벨, 입력값 또는 동작, 스타일, 2nd 라벨, 2nd 입력값]
+  ['2nd','@shift','fn toggle'], ['DEG','@mode','fn'], ['(','(','fn'], [')',')','fn'], ['AC','@clear','danger'],
+  ['sin','sin(','fn','sin⁻¹','sin⁻¹('], ['cos','cos(','fn','cos⁻¹','cos⁻¹('], ['tan','tan(','fn','tan⁻¹','tan⁻¹('],
+  ['x<sup>2</sup>','²','fn','x<sup>3</sup>','³'], ['⌫','@back','fn'],
+  ['ln','ln(','fn','e<sup>x</sup>','e^('], ['log','log(','fn','10<sup>x</sup>','10^('], ['√','√(','fn','∛','∛('],
+  ['x<sup>y</sup>','^','fn','1/x','⁻¹'], ['÷','÷','op'],
+  ['π','π','fn','Ans','Ans'], ['7','7','num'], ['8','8','num'], ['9','9','num'], ['×','×','op'],
+  ['e','e','fn','|x|','abs('], ['4','4','num'], ['5','5','num'], ['6','6','num'], ['−','−','op'],
+  ['x!','!','fn'], ['1','1','num'], ['2','2','num'], ['3','3','num'], ['+','+','op'],
+  ['%','%','fn'], ['±','@neg','fn'], ['0','0','num'], ['.','.','num'], ['=','@eq','eq']
+];
+
+const state = { tokens:[], deg:true, shift:false, ans:0, justEval:false, lastResult:null };
+const $ = id => document.getElementById(id);
+const keysEl=$('keys'), exprEl=$('expr'), resEl=$('result');
+const buttons=[];
+
+KEYS.forEach(([label,val,cls,alt,altVal])=>{
+  const b=document.createElement('button');
+  b.className='k '+cls; b.innerHTML=label; b.type='button';
+  b.dataset.val=val; b.dataset.label=label;
+  if(alt){ b.dataset.alt=alt; b.dataset.altVal=altVal; }
+  b.addEventListener('click',()=>press(state.shift&&alt?altVal:val));
+  keysEl.appendChild(b); buttons.push(b);
+});
+
+function press(v){
+  if(v[0]==='@') return action(v.slice(1));
+  input(v);
+}
+
+function input(t){
+  const isContinuer = BINOPS.has(t) || POSTFIX.has(t);
+  if(state.justEval){
+    if(!isContinuer) state.tokens=[];
+    state.justEval=false;
+  }
+  state.tokens.push(t);
+  if(state.shift) toggleShift(false);
+  render();
+}
+
+function action(a){
+  if(a==='clear'){ state.tokens=[]; state.justEval=false; state.lastResult=null; }
+  else if(a==='back'){ if(state.justEval){state.tokens=[];state.justEval=false;} else state.tokens.pop(); }
+  else if(a==='shift'){ toggleShift(); return; }
+  else if(a==='mode'){ state.deg=!state.deg; buttons[1].textContent=state.deg?'DEG':'RAD'; $('st-mode').textContent=state.deg?'DEG':'RAD'; }
+  else if(a==='neg'){ negate(); }
+  else if(a==='eq'){ return equals(); }
+  render();
+}
+
+function toggleShift(force){
+  state.shift = force===undefined ? !state.shift : force;
+  buttons[0].classList.toggle('on',state.shift);
+  $('st-2nd').classList.toggle('on',state.shift);
+  buttons.forEach(b=>{ if(b.dataset.alt) b.innerHTML = state.shift ? b.dataset.alt : b.dataset.label; });
+}
+
+function negate(){
+  state.justEval=false;
+  const tk=state.tokens; let i=tk.length;
+  while(i>0 && /^[0-9.]$/.test(tk[i-1])) i--;
+  if(i===tk.length){ tk.push('−'); return; }          // 숫자가 없으면 음수 기호만
+  if(tk[i-1]==='−' && tk[i-2]==='(') tk.splice(i-2,2); // 이미 음수면 해제
+  else tk.splice(i,0,'(','−');
+}
+
+function numToTokens(v){
+  const s=String(parseFloat(v.toPrecision(15)));
+  if(/e/.test(s)) return ['Ans'];
+  if(v<0) return ['(','−',...s.slice(1).split(''),')'];
+  return s.split('');
+}
+
+function equals(){
+  if(!state.tokens.length) return;
+  try{
+    const v=evaluate(state.tokens,{deg:state.deg,ans:state.ans});
+    addHistory(displayExpr(state.tokens,true), v);
+    state.ans=v; state.lastResult=v;
+    state.tokens=numToTokens(v); state.justEval=true;
+    exprEl.textContent=history[0].expr+' =';
+    resEl.className='result'; resEl.textContent=formatNum(v);
+  }catch(e){
+    const d=$('display'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+    resEl.className='result err'; resEl.textContent=e.message==='empty'?'0':e.message;
+  }
+}
+
+function displayExpr(tokens,plain){
+  let s='', depth=0;
+  tokens.forEach((t,i)=>{
+    if(t==='('||FUNCS[t]) depth++; else if(t===')') depth--;
+    const prev=tokens[i-1];
+    const unary = t==='−' && (i===0 || prev==='(' || FUNCS[prev] || BINOPS.has(prev));
+    s += (BINOPS.has(t) && t!=='^' && !unary) ? ` ${t} ` : t;
+  });
+  const ghost=')'.repeat(Math.max(0,depth));
+  if(plain) return s+ghost;
+  const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  return esc(s)+'<span class="cursor"></span>'+(ghost?`<span class="ghost">${ghost}</span>`:'');
+}
+
+function render(){
+  exprEl.innerHTML = state.tokens.length ? displayExpr(state.tokens,false) : '<span class="cursor"></span>';
+  if(!state.tokens.length){ resEl.className='result preview'; resEl.textContent='0'; return; }
+  try{
+    const v=evaluate(state.tokens,{deg:state.deg,ans:state.ans});
+    resEl.className='result preview'; resEl.textContent='= '+formatNum(v);
+  }catch(e){ resEl.className='result preview'; resEl.textContent=''; }
+}
+
+/* 계산 기록 */
+const histEl=$('history'); let history=[];
+function addHistory(expr,v){
+  history.unshift({expr,v}); history=history.slice(0,30); drawHistory();
+}
+function drawHistory(){
+  if(!history.length){ histEl.innerHTML='<li class="empty">아직 계산 기록이 없습니다.</li>'; return; }
+  histEl.innerHTML='';
+  history.forEach(h=>{
+    const li=document.createElement('li');
+    li.innerHTML=`<div class="h-expr"></div><div class="h-res"></div>`;
+    li.querySelector('.h-expr').textContent=h.expr+' =';
+    li.querySelector('.h-res').textContent=formatNum(h.v);
+    li.addEventListener('click',()=>{
+      const t=numToTokens(h.v);
+      if(t[0]==='Ans') state.ans=h.v;
+      if(state.justEval||!state.tokens.length){ state.tokens=t; }
+      else state.tokens.push(...t);
+      state.justEval=false; render();
+    });
+    histEl.appendChild(li);
+  });
+}
+$('clear-hist').addEventListener('click',()=>{history=[];drawHistory();});
+
+/* 키보드 입력 */
+const KEYMAP={'*':'×','/':'÷','-':'−','+':'+','^':'^','(':'(',')':')','!':'!','%':'%','.':'.'};
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  let v=null;
+  if(/^[0-9]$/.test(e.key)) v=e.key;
+  else if(KEYMAP[e.key]) v=KEYMAP[e.key];
+  else if(e.key==='Enter'||e.key==='=') v='@eq';
+  else if(e.key==='Backspace') v='@back';
+  else if(e.key==='Escape'||e.key==='Delete') v='@clear';
+  if(!v) return;
+  e.preventDefault();
+  const b=buttons.find(b=>b.dataset.val===v);
+  if(b){ b.classList.add('press'); setTimeout(()=>b.classList.remove('press'),110); }
+  press(v);
+});
+
+render();
+</script>
+</body>
+</html>
